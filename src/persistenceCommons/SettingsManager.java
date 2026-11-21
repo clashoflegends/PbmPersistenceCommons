@@ -215,6 +215,9 @@ public final class SettingsManager implements Serializable {
         propertiesConfig.setProp(key, value);
     }
 
+    /** Remove an explicit override, restoring that preference's caller-supplied default. */
+    public void removeConfig(String key) { propertiesConfig.removeProp(key); }
+
     public void setConfigAndSaveToFile(String key, String value) {
         setConfig(key, value);
         saveToFile();

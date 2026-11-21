@@ -115,6 +115,8 @@ final class SysProperties implements Serializable {
         getProps().setProperty(key, value);
     }
 
+    protected void removeProp(String key) { getProps().remove(key); }
+
     protected boolean isSet(String key) {
         return !getProps().getProperty(key, "SBRIFTS").equals("SBRIFTS");
     }
