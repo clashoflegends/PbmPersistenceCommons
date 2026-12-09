@@ -37,4 +37,10 @@ public class PersistenceException extends Exception implements Serializable {
         super(message);
         log.error(message);
     }
+
+    /** Expected failures may leave reporting to the caller instead of logging at each layer. */
+    protected PersistenceException(String message, Throwable cause, boolean logFailure) {
+        super(message, cause);
+        if (logFailure) log.error(message, cause);
+    }
 }

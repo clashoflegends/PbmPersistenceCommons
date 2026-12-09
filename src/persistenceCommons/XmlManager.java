@@ -104,11 +104,14 @@ public class XmlManager implements Serializable {
 //            reader = xstream.createObjectInputStream(new FileInputStream(file));
 //            return xstream.fromXML(reader);
         } catch (FileNotFoundException ex) {
-            throw new PersistenceException(label.getString("ARQUIVO.NAO.ENCONTRADO") + inFile.getAbsolutePath());
+            if (MissingFileException.isDefinitelyMissing(inFile)) {
+                throw new MissingFileException(label.getString("ARQUIVO.NAO.ENCONTRADO") + inFile.getAbsolutePath(), ex);
+            }
+            throw new PersistenceException(label.getString("ARQUIVO.NAO.ENCONTRADO") + inFile.getAbsolutePath(), ex);
         } catch (UnsupportedEncodingException ex) {
             throw new PersistenceException(label.getString("ARQUIVO.CORROMPIDO") + inFile.getAbsolutePath());
         } catch (PersistenceException e) {
-            throw new PersistenceException(e.getMessage());
+            throw e; // preserve the failure type/cause and avoid logging the same exception again
         } catch (com.thoughtworks.xstream.converters.reflection.AbstractReflectionConverter.UnknownFieldException ex) {
             // The EGF carries a field this client's model doesn't have -> the file was written by a NEWER
             // Counselor (old/missing fields don't reach here: the readResolve converter above nulls them).

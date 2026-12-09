@@ -115,34 +115,29 @@ public class ZipManager implements Serializable {
         File ret = null;
         log.debug("Opening the compressed file: " + inFile.getAbsolutePath());
         try {
-            GZIPInputStream in = null;
-            try {
-                in = new GZIPInputStream(new FileInputStream(inFile));
-            } catch (FileNotFoundException ex) {
-                throw new PersistenceException(label.getString("ARQUIVO.NAO.ENCONTRADO") + inFile.getAbsolutePath());
-            }
-            log.debug("Open the output file.");
-            String outFileName = getFileName(inFileName);
-            FileOutputStream out = null;
-            try {
-                //ret should be a temp file
+            // Close the raw stream even if the gzip constructor rejects the header.
+            try (FileInputStream source = new FileInputStream(inFile);
+                    GZIPInputStream in = new GZIPInputStream(source)) {
+                log.debug("Open the output file.");
+                String outFileName = getFileName(inFileName);
                 ret = File.createTempFile(outFileName, null);
                 ret.deleteOnExit();
-                //ret = new File(outFileName);
-                out = new FileOutputStream(ret);
+                try (FileOutputStream out = new FileOutputStream(ret)) {
+                    log.debug("Transfering bytes from compressed file to the output file.");
+                    byte[] buf = new byte[1024];
+                    int len;
+                    while ((len = in.read(buf)) > 0) {
+                        out.write(buf, 0, len);
+                    }
+                } catch (FileNotFoundException ex) {
+                    throw new PersistenceException(label.getString("FILE.NOT.WRITE") + outFileName);
+                }
             } catch (FileNotFoundException ex) {
-                throw new PersistenceException(label.getString("FILE.NOT.WRITE") + outFileName);
+                if (MissingFileException.isDefinitelyMissing(inFile)) {
+                    throw new MissingFileException(label.getString("ARQUIVO.NAO.ENCONTRADO") + inFile.getAbsolutePath(), ex);
+                }
+                throw new PersistenceException(label.getString("ARQUIVO.NAO.ENCONTRADO") + inFile.getAbsolutePath(), ex);
             }
-            log.debug("Transfering bytes from compressed file to the output file.");
-            byte[] buf = new byte[1024];
-            int len;
-            while ((len = in.read(buf)) > 0) {
-                out.write(buf, 0, len);
-            }
-            log.debug("Closing the file and stream");
-            in.close();
-            out.flush();
-            out.close();
         } catch (IOException ex) {
             throw new PersistenceException(label.getString("ZIP.ERROR.CORRUPTED"), ex);
         }
